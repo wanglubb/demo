@@ -34,8 +34,8 @@ public class LoginInterceptor implements HandlerInterceptor {
             return true; // 已登录，允许访问
         }
 
-        // 如果是AJAX请求或API请求，返回JSON错误信息
-        if (isAjaxRequest(request)) {
+        // /code/** 一律 JSON 401，不 302 到登录页
+        if (isCodeApi(request) || isAjaxRequest(request)) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType("application/json;charset=UTF-8");
             response.getWriter().write("{\"code\":401,\"message\":\"未登录，请先登录\",\"data\":null}");
@@ -46,6 +46,26 @@ public class LoginInterceptor implements HandlerInterceptor {
         logger.info("用户未登录，重定向到登录页面");
         response.sendRedirect("/mobius.html");
         return false;
+    }
+
+    /**
+     * 代码片段接口按路径识别，不依赖 AJAX 头。
+     * MockMvc 下 servletPath 可能为空，因此同时检查 requestURI。
+     */
+    private boolean isCodeApi(HttpServletRequest request) {
+        String path = request.getServletPath();
+        if (path != null && path.startsWith("/code")) {
+            return true;
+        }
+        String uri = request.getRequestURI();
+        String context = request.getContextPath();
+        if (uri == null) {
+            return false;
+        }
+        if (context != null && !context.isEmpty() && uri.startsWith(context)) {
+            uri = uri.substring(context.length());
+        }
+        return "/code".equals(uri) || uri.startsWith("/code/");
     }
 
     /**

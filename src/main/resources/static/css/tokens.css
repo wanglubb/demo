@@ -1,32 +1,30 @@
-/* Hallmark · genre: modern-minimal · macrostructure: Workbench · tone: technical+luxury
- * theme: Cobalt · accent: electric-cobalt · enrichment: none
- * nav: N3 Side rail · footer: Ft2 Inline · motion: panel-reveal · underline-grow · status-pulse
- * pre-emit critique: P4 H4 E4 S4 R4 V4
+/* Hallmark · Workbench · Möbius paper（与登录页纸面 token 对齐）
+ * nav: N3 Side rail · 墨线纸底，无 Cobalt 电蓝
  */
 
 :root {
-  --color-paper: oklch(98.5% 0.004 250);
-  --color-paper-2: oklch(96.5% 0.006 250);
-  --color-paper-3: oklch(94% 0.008 252);
-  --color-rule: oklch(88% 0.01 255);
-  --color-rule-strong: oklch(78% 0.014 256);
-  --color-muted: oklch(52% 0.02 257);
-  --color-ink-2: oklch(34% 0.018 257);
-  --color-ink: oklch(24% 0.02 258);
-  --color-accent: oklch(58% 0.20 256);
-  --color-accent-soft: oklch(92% 0.04 256);
-  --color-focus: oklch(58% 0.20 256);
+  --color-paper: #f2f1ed;
+  --color-paper-2: #e9e8e3;
+  --color-paper-3: #e0dfd9;
+  --color-rule: rgb(19 19 19 / 0.2);
+  --color-rule-strong: rgb(19 19 19 / 0.35);
+  --color-muted: rgb(19 19 19 / 0.66);
+  --color-ink-2: rgb(19 19 19 / 0.8);
+  --color-ink: #131313;
+  --color-accent: #131313;
+  --color-accent-soft: #e9e8e3;
+  --color-focus: #131313;
   --color-ok: oklch(62% 0.14 155);
   --color-warn: oklch(68% 0.14 75);
   --color-danger: oklch(58% 0.18 25);
-  --color-graphite: oklch(22% 0.016 260);
-  --color-graphite-2: oklch(28% 0.018 260);
-  --color-on-dark: oklch(96% 0.006 250);
-  --color-on-dark-muted: oklch(72% 0.02 255);
+  --color-graphite: #0b0b0c;
+  --color-graphite-2: #121214;
+  --color-on-dark: #ecece9;
+  --color-on-dark-muted: rgb(236 236 233 / 0.62);
 
-  --font-display: "Space Grotesk", "Segoe UI", sans-serif;
-  --font-body: "Inter", "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-body: "IBM Plex Mono", ui-monospace, "Courier New", monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Courier New", monospace;
 
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
@@ -49,7 +47,7 @@
   --radius-md: 10px;
   --radius-lg: 14px;
 
-  --shadow-lift: 0 1px 2px oklch(24% 0.02 258 / 0.06);
+  --shadow-lift: 0 1px 2px rgb(19 19 19 / 0.06);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
@@ -59,6 +57,7 @@
   --dur-long: 420ms;
 
   --sidebar-w: 248px;
+  --topbar-h: 52px;
 }
 
 html,

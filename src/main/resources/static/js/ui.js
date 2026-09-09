@@ -7,7 +7,8 @@
         { id: 'tab-sample1', label: '快捷功能', idx: '01' },
         { id: 'tab-api', label: 'API 测试', idx: '02' },
         { id: 'tab-map', label: '数据地图', idx: '03' },
-        { id: 'tab-articles', label: '文章', idx: '04' }
+        { id: 'tab-articles', label: '文章', idx: '04' },
+        { id: 'tab-code', label: '代码片段', idx: '05' }
     ];
 
     const cmdk = document.getElementById('cmdk');

@@ -6,7 +6,7 @@ let heartbeatTimer = null;
 function startHeartbeat() {
     // 立即执行一次
     checkHeartbeat();
-    
+
     // 设置定时器
     heartbeatTimer = setInterval(checkHeartbeat, HEARTBEAT_INTERVAL);
 }
@@ -19,11 +19,17 @@ function stopHeartbeat() {
     }
 }
 
-// 检查心跳
+// 检查心跳，并更新顶栏在线状态（节点缺失时直接返回，避免整页中断）
 async function checkHeartbeat() {
     const statusIndicator = document.getElementById('status-indicator');
+    if (!statusIndicator) {
+        return;
+    }
     const statusDot = statusIndicator.querySelector('.status-dot');
     const statusText = document.getElementById('status-text');
+    if (!statusDot || !statusText) {
+        return;
+    }
 
     try {
         const response = await fetch('/router/getVersion', {
@@ -35,25 +41,17 @@ async function checkHeartbeat() {
 
         const data = await response.json();
         if (response.ok) {
-            // 更新状态指示器
             statusDot.classList.add('online');
             statusDot.classList.remove('offline');
             statusText.textContent = '在线';
-            
         } else {
-            // 更新状态指示器
             statusDot.classList.remove('online');
             statusDot.classList.add('offline');
             statusText.textContent = '离线';
-            
         }
-        
-        
     } catch (error) {
-        // 更新状态指示器
         statusDot.classList.remove('online');
         statusDot.classList.add('offline');
         statusText.textContent = '离线';
-        
     }
 }

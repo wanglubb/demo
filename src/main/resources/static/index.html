@@ -7,11 +7,13 @@
 	<title>Workbench · Personal</title>
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+	<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 	<link rel="stylesheet" href="css/tokens.css">
 	<link rel="stylesheet" href="css/index.css">
 	<link rel="stylesheet" href="css/index_layout.css">
 	<link rel="stylesheet" href="css/index_map.css">
+	<link rel="stylesheet" href="vendor/prism/plugins/line-numbers/prism-line-numbers.min.css">
+	<link rel="stylesheet" href="css/code.css">
 </head>
 
 <body>
@@ -34,6 +36,9 @@
 				<a href="#tab-articles" data-tab="tab-articles">
 					<span class="nav-idx">04</span>文章
 				</a>
+				<a href="#tab-code" data-tab="tab-code">
+					<span class="nav-idx">05</span>代码片段
+				</a>
 			</nav>
 			<div class="sidebar__meta">
 				<button type="button" class="cmdk-trigger" id="cmdk-open" aria-label="打开命令面板">
@@ -44,6 +49,16 @@
 		</aside>
 
 		<div class="main">
+			<header class="app-topbar" aria-label="会话状态">
+				<span id="user-info" class="user-chip"></span>
+				<button id="logout-btn" class="btn btn--ghost" style="display: none;"
+					data-action="logout">登出</button>
+				<span id="status-indicator" class="status-indicator">
+					<span class="status-dot"></span>
+					<span id="status-text">检测中...</span>
+				</span>
+			</header>
+			<div class="main__panels">
 			<div id="tab-api" class="tab-content active">
 				<div class="container">
 					<header class="panel-header">
@@ -51,15 +66,6 @@
 							<p class="eyebrow">API · CONSOLE</p>
 							<h1>接口工作台</h1>
 							<p class="lede">选择方法，编辑 JSON，查看原始响应。</p>
-						</div>
-						<div class="panel-header__actions">
-							<span id="user-info" class="user-chip"></span>
-							<button id="logout-btn" class="btn btn--ghost" style="display: none;"
-								data-action="logout">登出</button>
-							<span id="status-indicator" class="status-indicator">
-								<span class="status-dot"></span>
-								<span id="status-text">检测中...</span>
-							</span>
 						</div>
 					</header>
 
@@ -250,6 +256,23 @@
 					</div>
 				</div>
 			</div>
+
+			<div id="tab-code" class="tab-content">
+				<div class="container">
+					<header class="panel-header">
+						<div>
+							<p class="eyebrow">PYTHON · SNIPPETS</p>
+							<h1>代码片段</h1>
+							<p class="lede">点击标题栏折叠；可新增、编辑保存、复制与删除。</p>
+						</div>
+						<div class="panel-header__actions">
+							<button type="button" class="btn btn--primary" id="code-add-btn">新增</button>
+						</div>
+					</header>
+					<div id="code-gallery" class="code-gallery" aria-live="polite"></div>
+				</div>
+			</div>
+			</div>
 		</div>
 	</div>
 
@@ -387,6 +410,10 @@
 	<script src="js/heartbeat.js"></script>
 	<script src="js/httpMethod.js"></script>
 	<script src="js/map.js"></script>
+	<script src="vendor/prism/components/prism-core.min.js"></script>
+	<script src="vendor/prism/components/prism-python.min.js"></script>
+	<script src="vendor/prism/plugins/line-numbers/prism-line-numbers.min.js"></script>
+	<script src="js/code.js"></script>
 </body>
 
 </html>

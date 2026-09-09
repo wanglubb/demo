@@ -52,13 +52,14 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(@NonNull InterceptorRegistry registry) {
         registry.addInterceptor(loginInterceptor)
-                .addPathPatterns("/", "/index.html", "/router/**") // 拦截首页和API路由
+                .addPathPatterns("/", "/index.html", "/router/**", "/code/**") // 拦截首页、开放 API 与代码片段
                 .excludePathPatterns(
                         "/auth/**", // 排除认证相关接口
                         "/login.html", // 排除旧登录页（会跳转到 Möbius）
                         "/mobius.html", // 排除当前登录页
                         "/css/**", // 排除CSS文件
                         "/js/**", // 排除JS文件
+                        "/vendor/**", // 排除 Prism 等静态依赖
                         "/images/**", // 排除图片文件
                         "/favicon.ico", // 排除网站图标
                         "/router/toBJ" // 排除背景首页跳转接口

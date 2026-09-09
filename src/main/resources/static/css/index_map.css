@@ -18,7 +18,7 @@
 
 .map-container {
     width: 100%;
-    height: calc(100vh - 220px);
+    height: calc(100% - 160px);
     min-height: 420px;
     position: relative;
     overflow: hidden;
@@ -110,7 +110,7 @@
     right: 16px;
     z-index: 20;
     background: var(--color-graphite);
-    border: 1px solid oklch(40% 0.02 260);
+    border: 1px solid rgb(236 236 233 / 0.16);
     color: var(--color-on-dark);
     padding: 10px 14px;
     border-radius: var(--radius-sm);
@@ -174,7 +174,7 @@
     inset: 0;
     width: auto;
     height: auto;
-    background: oklch(24% 0.02 258 / 0.35);
+    background: rgb(19 19 19 / 0.35);
     backdrop-filter: none;
     z-index: 28;
     display: none;

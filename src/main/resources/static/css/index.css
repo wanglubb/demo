@@ -125,7 +125,7 @@
 
 .method-badge.post {
     color: var(--color-accent);
-    border-color: oklch(58% 0.20 256 / 0.4);
+    border-color: var(--color-rule-strong);
     background: var(--color-accent-soft);
 }
 
@@ -286,7 +286,7 @@ textarea.form-control {
     justify-content: space-between;
     gap: var(--space-sm);
     padding: 10px 14px;
-    border-bottom: 1px solid oklch(40% 0.02 260);
+    border-bottom: 1px solid rgb(236 236 233 / 0.16);
     font-family: var(--font-mono);
     font-size: 11px;
     letter-spacing: 0.05em;
@@ -296,7 +296,7 @@ textarea.form-control {
 
 .response-title .btn--ghost {
     background: transparent;
-    border-color: oklch(50% 0.02 260);
+    border-color: rgb(236 236 233 / 0.28);
     color: var(--color-on-dark);
 }
 
@@ -310,7 +310,7 @@ textarea.form-control {
 }
 
 .response-content .success { color: var(--color-ok); }
-.response-content .error { color: oklch(72% 0.14 25); }
+.response-content .error { color: oklch(78% 0.14 25); }
 .response-content .loading { color: var(--color-on-dark-muted); }
 
 .features-grid {
@@ -456,7 +456,7 @@ textarea.form-control {
     display: none;
     position: fixed;
     inset: 0;
-    background: oklch(24% 0.02 258 / 0.4);
+    background: rgb(19 19 19 / 0.4);
     z-index: 60;
     align-items: center;
     justify-content: center;

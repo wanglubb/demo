@@ -98,7 +98,7 @@ body {
 
 .sidebar nav a.active {
     color: var(--color-accent);
-    border-color: oklch(58% 0.20 256 / 0.35);
+    border-color: var(--color-rule-strong);
     background: var(--color-accent-soft);
 }
 
@@ -156,9 +156,34 @@ body {
 .main {
     flex: 1;
     min-width: 0;
-    position: relative;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
     background: var(--color-paper);
+}
+
+/* 全局顶栏：不随页签切换消失，且不被绝对定位页签盖住 */
+.app-topbar {
+    flex-shrink: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-sm);
+    min-height: var(--topbar-h);
+    padding: var(--space-sm) var(--space-lg);
+    border-bottom: 1px solid var(--color-rule);
+    background: var(--color-paper);
+    z-index: 5;
+}
+
+.main__panels {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    position: relative;
+    overflow: hidden;
 }
 
 .tab-content {
@@ -199,7 +224,7 @@ body {
 .cmdk__backdrop {
     position: absolute;
     inset: 0;
-    background: oklch(24% 0.02 258 / 0.35);
+    background: rgb(19 19 19 / 0.35);
 }
 
 .cmdk__dialog {
@@ -256,7 +281,7 @@ body {
 .cmdk__list li button[aria-selected="true"],
 .cmdk__list li button:hover {
     background: var(--color-accent-soft);
-    border-color: oklch(58% 0.20 256 / 0.25);
+    border-color: var(--color-rule-strong);
     color: var(--color-ink);
 }
 
@@ -314,6 +339,10 @@ body {
 
     .main {
         min-height: 70vh;
+    }
+
+    .main__panels {
+        min-height: 60vh;
     }
 
     .tab-content {
