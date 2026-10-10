@@ -17,6 +17,7 @@ import com.tools.demo.utils.httpUtils.HttpRequester;
 import com.tools.demo.utils.httpUtils.apache.ApacheHttpRequester;
 import com.tools.demo.utils.ChaoJiYing;
 import com.tools.demo.utils.RSAEncrypt;
+import com.tools.demo.utils.RedisKeys;
 import com.tools.demo.utils.RedisUtil;
 import com.tools.demo.vo.constant.BeiJingTax;
 
@@ -76,8 +77,8 @@ public class GetHomePageUrlForBJ implements ApiHandler {
             }
 
             // Step 4: Get PUBKEY_URL
-            // 判断redis中是否有PUBKEY，如果有，则直接使用，如果没有，则获取并保存到redis中
-            Object pubKeyStr = redisUtil.get("pubKey");
+            // 判断 redis 中是否有公钥：先读带命名空间的新键，再兼容历史裸键
+            Object pubKeyStr = redisUtil.getPrefer(RedisKeys.PUB_KEY, RedisKeys.LEGACY_PUB_KEY);
             String pubKey = null;
             if (pubKeyStr == null) {
                 logger.info("PUBKEY not found in Redis, retrieving...");
@@ -89,8 +90,8 @@ public class GetHomePageUrlForBJ implements ApiHandler {
                 if (StrUtil.isBlank(pubKey)) {
                     throw new ApiException(9999, "Failed to retrieve public key");
                 }
-                // Save PUBKEY to Redis , with a 5-hour expiration time
-                redisUtil.set("pubKey", pubKey, 5 * 60 * 60);
+                // 写入带前缀的新键，并设置 5 小时 TTL，避免缓存键永不过期
+                redisUtil.set(RedisKeys.PUB_KEY, pubKey, 5 * 60 * 60);
             } else {
                 logger.info("PUBKEY found in Redis, using...");
                 pubKey = pubKeyStr.toString();
@@ -104,13 +105,17 @@ public class GetHomePageUrlForBJ implements ApiHandler {
             if (StrUtil.isBlank(password)) {
                 throw new ApiException(9999, "密码不能为空");
             }
-            // RSA加密，由于pubKey缓存5小时，所以不需要每次加密，同样进行缓存，缓存时间为pubKey的剩余时间
-            Object encryptDataVal = redisUtil.get("encryptData");
+            // RSA 加密结果随公钥剩余 TTL 一起过期；getExpire<=0 时回退 5 小时，禁止写成永久键
+            Object encryptDataVal = redisUtil.getPrefer(RedisKeys.ENCRYPT_DATA, RedisKeys.LEGACY_ENCRYPT_DATA);
             String encryptData = null;
             if (encryptDataVal == null) {
                 logger.info("encryptData not found in Redis, retrieving...");
                 encryptData = RSAEncrypt.rsaEncryptUnicodeLongExactJS(pubKey, requestJsonObject.toString());
-                redisUtil.set("encryptData", encryptData, redisUtil.getExpire("pubKey"));
+                long encryptTtl = redisUtil.getExpirePrefer(RedisKeys.PUB_KEY, RedisKeys.LEGACY_PUB_KEY);
+                if (encryptTtl <= 0) {
+                    encryptTtl = 5 * 60 * 60;
+                }
+                redisUtil.set(RedisKeys.ENCRYPT_DATA, encryptData, encryptTtl);
             } else {
                 logger.info("encryptData found in Redis, using...");
                 encryptData = encryptDataVal.toString();
@@ -161,7 +166,8 @@ public class GetHomePageUrlForBJ implements ApiHandler {
                 result.put("SESSIONID", "服务器所在IP被封禁，无法获取SESSION");
             } else {// 如果SESSIONID不存在，则保存到redis中
                 result.put("SESSIONID", sessiResponse.getCookie("SESSIONID"));
-                redisUtil.set("SESSIONID", sessiResponse.getCookie("SESSIONID"), 60 * 60 * 1);// 5小时
+                // 会话写入带前缀的新键，TTL 1 小时（与工商会话窗口对齐）
+                redisUtil.set(RedisKeys.SESSION_ID, sessiResponse.getCookie("SESSIONID"), 60 * 60 * 1);
             }
 
             return ApiResponse.success(JSONUtil.toJsonStr(result));

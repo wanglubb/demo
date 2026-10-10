@@ -3,6 +3,7 @@ package com.tools.demo.inter.imp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tools.demo.inter.ApiHandler;
+import com.tools.demo.utils.RedisKeys;
 import com.tools.demo.utils.RedisUtil;
 import com.tools.demo.utils.httpUtils.MyHttpRequest;
 import com.tools.demo.utils.httpUtils.MyHttpResponse;
@@ -39,8 +40,8 @@ public class CheckCompanyNameForBJ implements ApiHandler {
 
         try {
 
-            // 获取缓存中的SESSION_ID
-            String sessionId = (String) redisUtil.get("SESSIONID");
+            // 获取缓存中的 SESSION_ID：新键优先，兼容过渡期旧键
+            String sessionId = (String) redisUtil.getPrefer(RedisKeys.SESSION_ID, RedisKeys.LEGACY_SESSION_ID);
             if (sessionId == null) {
                 return ApiResponse.error(1001, "未登录，请先通过快速模块登录北京工商网");
             }

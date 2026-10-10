@@ -86,6 +86,35 @@ public class RedisUtil {
     }
 
     /**
+     * 优先读新键，未命中再读旧键，用于键名迁移时兼容已有缓存。
+     *
+     * @param key       带命名空间的新键
+     * @param legacyKey 历史裸键
+     * @return 先命中的值，都没有则返回 null
+     */
+    public Object getPrefer(String key, String legacyKey) {
+        Object value = get(key);
+        return value != null ? value : get(legacyKey);
+    }
+
+    /**
+     * 取剩余 TTL（秒）。新键没有有效 TTL 时回退到旧键。
+     * Redis 对不存在键返回 -2、永久键返回 -1，调用方应把非正数当作“需要重新设过期”。
+     *
+     * @param key       带命名空间的新键
+     * @param legacyKey 历史裸键
+     * @return 剩余秒数；两键都无效时返回 0
+     */
+    public long getExpirePrefer(String key, String legacyKey) {
+        long ttl = getExpire(key);
+        if (ttl > 0) {
+            return ttl;
+        }
+        ttl = getExpire(legacyKey);
+        return ttl > 0 ? ttl : 0;
+    }
+
+    /**
      * 普通缓存放入
      * 
      * @param key   键

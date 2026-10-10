@@ -1,17 +1,26 @@
-/* 代码片段页签：纸面卡片，学折叠结构，不学深色主题 */
+/* 代码片段页签：网格卡片 + one-dark 彩色高亮；编辑/预览互斥；同行同步折叠 */
 
 .code-gallery {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
     gap: var(--space-md);
+    align-items: start;
 }
 
 .code-card {
+    display: flex;
+    flex-direction: column;
     border: 1px solid var(--color-rule);
     border-radius: var(--radius-md);
     background: var(--color-paper);
     overflow: hidden;
     min-width: 0;
+    box-shadow: 0 1px 0 rgb(19 19 19 / 0.04);
+    transition: box-shadow var(--dur-short, 0.2s) var(--ease-out, ease);
+}
+
+.code-card:hover {
+    box-shadow: 0 6px 18px rgb(19 19 19 / 0.06);
 }
 
 .code-card.is-collapsed .code-card__body {
@@ -24,9 +33,10 @@
 
 .code-card__chrome {
     display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    padding: 10px 12px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px var(--space-sm);
+    padding: 12px 14px;
     border-bottom: 1px solid var(--color-rule);
     cursor: pointer;
     user-select: none;
@@ -39,7 +49,7 @@
 }
 
 .code-card__meta {
-    flex: 1;
+    flex: 1 1 140px;
     min-width: 0;
 }
 
@@ -73,13 +83,16 @@
 .code-card__actions {
     display: flex;
     flex-shrink: 0;
+    flex-wrap: wrap;
     gap: 6px;
+    margin-left: auto;
 }
 
 .code-card__chevron {
     flex-shrink: 0;
     width: 0.45rem;
     height: 0.45rem;
+    margin-top: 6px;
     border-right: 1.5px solid var(--color-muted);
     border-bottom: 1.5px solid var(--color-muted);
     transform: rotate(45deg);
@@ -99,23 +112,35 @@
 .code-card__body-inner {
     overflow: hidden;
     min-height: 0;
+    /* 深色代码视口，贴近参考项目 one-dark */
+    background: #272b33;
 }
 
+/* 默认只显示彩色预览；进入编辑态后只显示 textarea */
 .code-card__editor {
-    display: block;
+    display: none;
     width: 100%;
-    min-height: calc(12 * 1.55 * 0.82rem);
-    max-height: 360px;
+    box-sizing: border-box;
+    min-height: calc(10 * 1.55 * 0.82rem);
+    max-height: 280px;
     margin: 0;
-    padding: 12px 14px;
+    padding: 12px 14px 12px 3.8em;
     border: 0;
     resize: vertical;
-    background: var(--color-paper);
-    color: var(--color-ink);
+    background: #272b33;
+    color: #aab1bf;
+    caret-color: #dbeafe;
     font-family: var(--font-mono);
     font-size: 0.82rem;
     line-height: 1.55;
     tab-size: 4;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.code-card__editor::-webkit-scrollbar {
+    width: 0;
+    height: 0;
 }
 
 .code-card__editor:focus {
@@ -123,9 +148,27 @@
 }
 
 .code-card__preview {
-    max-height: 360px;
+    display: block;
+    max-height: 280px;
     overflow: auto;
-    padding: 0 0 8px;
+    padding: 0;
+    cursor: text;
+    /* 隐藏竖向滚动条，滚轮 / 触控滚动仍可用 */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.code-card__preview::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+}
+
+.code-card.is-editing .code-card__editor {
+    display: block;
+}
+
+.code-card.is-editing .code-card__preview {
+    display: none;
 }
 
 .code-card__preview pre {
@@ -137,57 +180,23 @@
     tab-size: 4;
 }
 
+/* 保留字体/去阴影，不要覆盖 token 彩色 */
 .code-card__preview code,
 .code-card__preview pre[class*="language-"] {
     font-family: var(--font-mono) !important;
-    color: var(--color-ink) !important;
     text-shadow: none !important;
 }
 
 .line-numbers .line-numbers-rows {
-    border-right: 1px solid var(--color-rule) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
 }
 
 .line-numbers-rows > span::before {
-    color: var(--color-muted) !important;
-}
-
-/* Prism 浅色纸面高亮（不使用 one-dark） */
-.token.comment,
-.token.prolog,
-.token.doctype,
-.token.cdata {
-    color: rgb(19 19 19 / 0.45);
-}
-
-.token.punctuation {
-    color: rgb(19 19 19 / 0.55);
-}
-
-.token.keyword,
-.token.boolean,
-.token.operator {
-    color: var(--color-ink);
-    font-weight: 500;
-}
-
-.token.string,
-.token.char,
-.token.attr-value {
-    color: rgb(19 19 19 / 0.72);
-}
-
-.token.function,
-.token.class-name {
-    color: var(--color-ink);
-}
-
-.token.number,
-.token.constant {
-    color: rgb(19 19 19 / 0.8);
+    color: #5c6370 !important;
 }
 
 .code-empty {
+    grid-column: 1 / -1;
     margin: 0;
     padding: var(--space-lg);
     border: 1px dashed var(--color-rule);
@@ -205,4 +214,10 @@
 
 .code-card__msg.is-visible {
     display: block;
+}
+
+@media (max-width: 720px) {
+    .code-gallery {
+        grid-template-columns: 1fr;
+    }
 }

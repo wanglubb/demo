@@ -73,25 +73,70 @@
         }
     }
 
+    // 进入编辑态：只显示 textarea，避免与高亮预览叠两份
+    function enterEdit(card) {
+        if (!card || card.classList.contains('is-editing')) return;
+        card.classList.add('is-editing');
+        const editor = card.querySelector('[data-editor]');
+        if (editor) {
+            editor.focus();
+            // 光标移到末尾，方便继续输入
+            const len = editor.value.length;
+            try {
+                editor.setSelectionRange(len, len);
+            } catch (e) { /* ignore */ }
+        }
+    }
+
+    // 退出编辑态：刷新彩色预览后只显示 preview
+    function exitEdit(card) {
+        if (!card || !card.classList.contains('is-editing')) return;
+        highlight(card);
+        card.classList.remove('is-editing');
+    }
+
+    // 取出与当前卡片同一视觉行的全部卡片（按 offsetTop 归组）
+    function cardsInSameRow(card) {
+        if (!gallery || !card) return card ? [card] : [];
+        const cards = Array.from(gallery.querySelectorAll('.code-card'));
+        const top = card.offsetTop;
+        return cards.filter(function (c) {
+            return Math.abs(c.offsetTop - top) < 2;
+        });
+    }
+
+    // 统一设置一组卡片的折叠态（同行同步用）
+    function setRowCollapsed(cards, collapsed) {
+        cards.forEach(function (c) {
+            c.classList.toggle('is-collapsed', collapsed);
+            const chrome = c.querySelector('.code-card__chrome');
+            if (chrome) {
+                chrome.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            }
+        });
+    }
+
     function bindCollapse(card) {
         const chrome = card.querySelector('.code-card__chrome');
         if (!chrome) return;
-        const toggle = function () {
-            const collapsed = card.classList.toggle('is-collapsed');
-            chrome.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        // 点击任一卡片标题栏时，同行全部同步折叠或展开
+        const toggleRow = function () {
+            const row = cardsInSameRow(card);
+            const shouldCollapse = !card.classList.contains('is-collapsed');
+            setRowCollapsed(row, shouldCollapse);
         };
         chrome.addEventListener('click', function (e) {
             // 复制、删除、描述输入不触发展开切换
-            if (e.target.closest('[data-copy], [data-delete], [data-desc], .code-card__actions')) {
+            if (e.target.closest('[data-copy], [data-delete], [data-save], [data-desc], .code-card__actions')) {
                 return;
             }
-            toggle();
+            toggleRow();
         });
         chrome.addEventListener('keydown', function (e) {
-            if (e.target.closest('[data-copy], [data-delete], [data-desc]')) return;
+            if (e.target.closest('[data-copy], [data-delete], [data-save], [data-desc]')) return;
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                toggle();
+                toggleRow();
             }
         });
     }
@@ -128,6 +173,7 @@
         const editor = card.querySelector('[data-editor]');
         if (editor) editor.value = item.code_py || '';
         highlight(card);
+        card.classList.remove('is-editing');
         showMsg(card, '');
     }
 
@@ -163,8 +209,17 @@
         editor.value = codePy;
         bindCollapse(card);
         highlight(card);
+
+        // 点击彩色预览区域进入编辑
+        const preview = card.querySelector('[data-preview]');
+        if (preview) {
+            preview.addEventListener('click', function () {
+                enterEdit(card);
+            });
+        }
+        // 失焦后回到彩色预览，避免 textarea 与高亮同时可见
         editor.addEventListener('blur', function () {
-            highlight(card);
+            exitEdit(card);
         });
         return card;
     }
@@ -299,8 +354,8 @@
             clearEmpty();
             const card = buildCard({ descripts: '', code_py: '' });
             gallery.insertBefore(card, gallery.firstChild);
-            const editor = card.querySelector('[data-editor]');
-            if (editor) editor.focus();
+            // 新建草稿直接进入编辑态
+            enterEdit(card);
         });
     }
 
