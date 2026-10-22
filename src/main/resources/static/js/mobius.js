@@ -280,3 +280,124 @@
     resize();
     requestAnimationFrame(frame);
 })();
+
+/* 公式打字机：仅页面加载播一次，不循环；结束后保留闪烁光标 */
+(function () {
+    'use strict';
+
+    var MS_PER_CHAR = 36;
+    var GAP_BETWEEN = 320;
+    var started = false;
+
+    function sleep(ms) {
+        return new Promise(function (resolve) {
+            setTimeout(resolve, ms);
+        });
+    }
+
+    // 把 dd 的 HTML 拆成字符 / 换行 token，避免切断 <br>
+    function htmlToTokens(html) {
+        var tokens = [];
+        var parts = String(html || '').split(/<br\s*\/?>/i);
+        parts.forEach(function (part, index) {
+            var text = part
+                .replace(/&nbsp;/gi, '\u00a0')
+                .replace(/&amp;/gi, '&')
+                .replace(/&lt;/gi, '<')
+                .replace(/&gt;/gi, '>')
+                .replace(/&quot;/gi, '"');
+            // 去掉残留标签，只保留纯文本
+            text = text.replace(/<[^>]+>/g, '');
+            for (var i = 0; i < text.length; i++) {
+                tokens.push(text.charAt(i));
+            }
+            if (index < parts.length - 1) {
+                tokens.push('\n');
+            }
+        });
+        return tokens;
+    }
+
+    function appendFull(el, tokens) {
+        el.textContent = '';
+        tokens.forEach(function (t) {
+            if (t === '\n') {
+                el.appendChild(document.createElement('br'));
+            } else {
+                el.appendChild(document.createTextNode(t));
+            }
+        });
+    }
+
+    function attachCaret(el) {
+        var caret = document.createElement('span');
+        caret.className = 'type-caret';
+        caret.setAttribute('aria-hidden', 'true');
+        el.appendChild(caret);
+        return caret;
+    }
+
+    // keepCaret：仅最后一段保留闪烁光标；中间段打完后移除
+    async function typewrite(el, tokens, reduceMotion, keepCaret) {
+        el.textContent = '';
+        el.setAttribute('aria-busy', 'true');
+        var caret = attachCaret(el);
+
+        if (reduceMotion) {
+            caret.remove();
+            appendFull(el, tokens);
+            if (keepCaret) attachCaret(el);
+            el.setAttribute('aria-busy', 'false');
+            return;
+        }
+
+        for (var i = 0; i < tokens.length; i++) {
+            var t = tokens[i];
+            if (t === '\n') {
+                caret.before(document.createElement('br'));
+            } else {
+                caret.before(document.createTextNode(t));
+            }
+            // 空格略快，保持终端节奏
+            var delay = (t === ' ' || t === '\u00a0') ? MS_PER_CHAR * 0.45 : MS_PER_CHAR;
+            await sleep(delay);
+        }
+
+        if (!keepCaret) caret.remove();
+        el.setAttribute('aria-busy', 'false');
+        // 最后一段：光标留在末尾，靠 CSS 闪烁，不再清空重播
+    }
+
+    async function run() {
+        if (started) return;
+        started = true;
+
+        var nodes = document.querySelectorAll('.specs dd[data-typewrite]');
+        if (!nodes.length) return;
+
+        var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var list = Array.prototype.slice.call(nodes);
+
+        // 先统一抽 token 并清空，避免串行打字时后一段整段先露出来
+        var jobs = list.map(function (el) {
+            var tokens = htmlToTokens(el.innerHTML);
+            el.textContent = '';
+            el.setAttribute('aria-busy', 'true');
+            return { el: el, tokens: tokens };
+        });
+
+        for (var i = 0; i < jobs.length; i++) {
+            var isLast = i === jobs.length - 1;
+            await typewrite(jobs[i].el, jobs[i].tokens, reduceMotion, isLast);
+            if (!isLast && !reduceMotion) {
+                await sleep(GAP_BETWEEN);
+            }
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', run);
+    } else {
+        run();
+    }
+})();

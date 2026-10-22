@@ -465,6 +465,28 @@ body {
     color: var(--ink-soft);
 }
 
+/* 公式打字机光标：播完后留在末尾闪烁，不循环重播 */
+.specs .type-caret {
+    display: inline-block;
+    width: 0.55ch;
+    height: 1.05em;
+    margin-left: 1px;
+    vertical-align: -0.12em;
+    background: var(--ink);
+    animation: type-caret-blink 1s steps(1) infinite;
+}
+
+@keyframes type-caret-blink {
+    50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .specs .type-caret {
+        animation: none;
+        opacity: 1;
+    }
+}
+
 .legend {
     list-style: none;
     margin: 0;
