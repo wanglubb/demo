@@ -36,6 +36,7 @@ html,
 body {
     height: 100%;
     margin: 0;
+    overflow: hidden;
 }
 
 body {
@@ -50,9 +51,13 @@ body {
 }
 
 /* ---------- 图版骨架 ---------- */
+/* 宽屏锁在一屏内，中间行收缩；只有窗口变窄才改为整页滚动 */
 .plate {
     position: relative;
-    height: 100%;
+    box-sizing: border-box;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
     padding: clamp(20px, 3.2vw, 46px);
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
@@ -103,6 +108,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 16px;
 }
 
@@ -111,9 +117,12 @@ body {
     position: relative;
     z-index: 1;
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    min-width: 0;
     min-height: 0;
+    height: 100%;
     align-items: stretch;
+    gap: clamp(12px, 2vw, 24px);
 }
 
 .micro {
@@ -126,6 +135,7 @@ body {
 
 .invert {
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
     gap: 9px;
     padding: 7px 14px;
@@ -161,16 +171,20 @@ body {
     align-items: center;
     justify-content: center;
     gap: 10px;
+    min-width: 0;
     min-height: 0;
+    height: 100%;
     overflow: hidden;
+    container-type: size;
 }
 
-/* 画布始终保持正方形，并在高度受限时优先缩放而不是撑破图版 */
+/* 边长取舞台剩余宽高中的较小值，缩进一屏而不是把页面撑出滚动条 */
 #mobius-canvas {
     display: block;
-    flex: 1 1 auto;
-    min-height: 0;
+    flex: none;
+    width: min(100cqw, calc(100cqh - 2rem), 560px);
     max-width: 100%;
+    height: auto;
     aspect-ratio: 1 / 1;
     cursor: grab;
     touch-action: none;
@@ -220,10 +234,20 @@ body {
 .login-dock {
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
+    min-width: 0;
     min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
     padding: 4px 4px 4px clamp(22px, 3vw, 42px);
     border-left: 1px solid var(--rule);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.login-dock::-webkit-scrollbar {
+    width: 0;
+    height: 0;
 }
 
 .login-dock__head h2 {
@@ -400,11 +424,13 @@ body {
     position: relative;
     z-index: 1;
     display: grid;
-    grid-template-columns: minmax(240px, 1.25fr) minmax(220px, 1fr) auto;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, auto);
+    min-width: 0;
     border-top: 1px solid var(--rule);
 }
 
 .titleblock__cell {
+    min-width: 0;
     padding: 18px 22px 4px;
     border-left: 1px solid var(--rule-soft);
 }
@@ -418,7 +444,7 @@ body {
     margin: 0;
     font-family: "Instrument Serif", Georgia, serif;
     font-weight: 400;
-    font-size: clamp(2.4rem, 5.4vw, 4.4rem);
+    font-size: clamp(1.8rem, 5.4vw, 4.4rem);
     line-height: 0.92;
     letter-spacing: -0.01em;
 }
@@ -496,7 +522,7 @@ body {
     font-size: 11px;
     letter-spacing: 0.06em;
     color: var(--ink-soft);
-    white-space: nowrap;
+    white-space: normal;
 }
 
 .legend b {
@@ -538,20 +564,44 @@ body {
     to { opacity: 1; transform: none; }
 }
 
+/* 仅窗口变窄时改为上下排列并允许整页滚动；高度变矮仍保持左右一屏 */
 @media (max-width: 860px) {
+    html,
+    body {
+        height: auto;
+        overflow: auto;
+    }
+
+    .plate {
+        height: auto;
+        max-height: none;
+        min-height: 100dvh;
+        overflow: visible;
+        grid-template-rows: auto auto auto;
+    }
+
     .plate__body {
         grid-template-columns: 1fr;
+        height: auto;
+        min-height: 0;
         gap: 18px;
     }
 
     .stage {
-        min-height: 38vh;
+        height: auto;
+        min-height: 280px;
+        container-type: normal;
+    }
+
+    #mobius-canvas {
+        width: min(100%, 48dvh, 420px);
     }
 
     .login-dock {
         padding: 16px 0 0;
         border-left: 0;
         border-top: 1px solid var(--rule);
+        overflow-y: visible;
     }
 
     .titleblock {
