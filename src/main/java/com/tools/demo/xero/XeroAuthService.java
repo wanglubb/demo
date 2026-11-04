@@ -122,7 +122,7 @@ public class XeroAuthService {
     public String accessToken() {
         Map<String, Object> session = tokenStore.readOauth();
         if (session == null) {
-            throw new XeroException(401, "尚未授权，请点击页头图标");
+            throw new XeroException(401, "尚未授权，请打开侧栏「组织授权」");
         }
         if (expiresAt(session) > System.currentTimeMillis() + 60_000) {
             return String.valueOf(session.get("accessToken"));
@@ -135,7 +135,7 @@ public class XeroAuthService {
             try {
                 Map<String, Object> latest = tokenStore.readOauth();
                 if (latest == null) {
-                    throw new XeroException(401, "尚未授权，请点击页头图标");
+                    throw new XeroException(401, "尚未授权，请打开侧栏「组织授权」");
                 }
                 if (expiresAt(latest) > System.currentTimeMillis() + 60_000) {
                     return String.valueOf(latest.get("accessToken"));
@@ -153,7 +153,7 @@ public class XeroAuthService {
                 }
                 if (result.getStatus() == 400 || result.getStatus() == 401) {
                     tokenStore.clearOauth();
-                    throw new XeroException(401, "授权已失效，请重新点击页头图标");
+                    throw new XeroException(401, "授权已失效，请重新打开侧栏「组织授权」");
                 }
                 throw new XeroException(502, "刷新授权失败");
             } finally {
