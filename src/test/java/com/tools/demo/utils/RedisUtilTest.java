@@ -21,10 +21,14 @@ class RedisUtilTest {
 
     @Test
     void testSetAndGet() {
+        /* AI生成 - 6行 */
         String key = "pubKey";
-        // 测试获取值
+        String value = "pubKeyValue";
+        boolean setResult = redisUtil.set(key, value);
+        assertTrue(setResult, "设置值应该成功");
         Object getResult = redisUtil.get(key);
-        logger.info("获取的值是：" + getResult.toString());
+        assertEquals(value, getResult, "获取的值应该与设置的值相同");
+        // AI生成 - 6行
     }
 
     @Test

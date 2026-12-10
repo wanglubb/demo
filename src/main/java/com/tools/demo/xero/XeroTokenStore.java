@@ -16,17 +16,19 @@ import com.tools.demo.utils.RedisUtil;
 public class XeroTokenStore {
 
     static final String STATE_PREFIX = "demo:xero:state:";
-    static final String OAUTH = "demo:xero:oauth";
-    static final String LOCK = "demo:xero:refresh-lock";
+    static final String OAUTH_PREFIX = "demo:xero:oauth:";
+    static final String LOCK_PREFIX = "demo:xero:refresh-lock:";
     private static final long STATE_SECONDS = 600;
     private static final long OAUTH_SECONDS = 60L * 24 * 60 * 60;
 
     private final RedisUtil redisUtil;
     private final RedisTemplate<String, Object> redisTemplate;
+    private final XeroProperties properties;
 
-    public XeroTokenStore(RedisUtil redisUtil, RedisTemplate<String, Object> redisTemplate) {
+    public XeroTokenStore(RedisUtil redisUtil, RedisTemplate<String, Object> redisTemplate, XeroProperties properties) {
         this.redisUtil = redisUtil;
         this.redisTemplate = redisTemplate;
+        this.properties = properties;
     }
 
     /**
@@ -49,34 +51,47 @@ public class XeroTokenStore {
     }
 
     /**
-     * 写入一对令牌。键的过期跟刷新令牌走，约 60 天，并在成功刷新后续期。
+     * 写入当前应用的一对令牌。别的 client-id 仍留在自己的键里。
      */
     public void saveOauth(String accessToken, String refreshToken, long expiresInSeconds, String scope) {
+        String clientId = clientId();
         Map<String, Object> session = new LinkedHashMap<>();
+        session.put("clientId", clientId);
         session.put("accessToken", accessToken);
         session.put("refreshToken", refreshToken);
         session.put("accessExpiresAt", System.currentTimeMillis() + expiresInSeconds * 1000);
         session.put("scope", scope == null ? "" : scope);
-        redisUtil.set(OAUTH, session, OAUTH_SECONDS);
+        redisUtil.set(oauthKey(clientId), session, OAUTH_SECONDS);
     }
 
     /**
-     * 读取令牌。没有授权时返回 null。
+     * 读取当前应用的令牌。没有授权，或键里的应用对不上时返回 null。
      */
     @SuppressWarnings("unchecked")
     public Map<String, Object> readOauth() {
-        Object value = redisUtil.get(OAUTH);
-        if (value instanceof Map<?, ?> map) {
-            return (Map<String, Object>) map;
+        String clientId = clientId();
+        if (clientId.isEmpty()) {
+            return null;
         }
-        return null;
+        Object value = redisUtil.get(oauthKey(clientId));
+        if (!(value instanceof Map<?, ?> map)) {
+            return null;
+        }
+        Object stored = map.get("clientId");
+        if (stored != null && !clientId.equals(String.valueOf(stored))) {
+            return null;
+        }
+        return (Map<String, Object>) map;
     }
 
     /**
-     * 只有 Xero 明确拒绝刷新时才删掉令牌。超时不删。
+     * 只有 Xero 明确拒绝当前应用的刷新时才删掉这一把令牌。超时不删。
      */
     public void clearOauth() {
-        redisUtil.del(OAUTH);
+        String clientId = clientId();
+        if (!clientId.isEmpty()) {
+            redisUtil.del(oauthKey(clientId));
+        }
     }
 
     public boolean hasOauth() {
@@ -84,17 +99,37 @@ public class XeroTokenStore {
     }
 
     /**
-     * 抢刷新锁。没抢到返回 false，调用方等待后重读令牌。
+     * 抢当前应用的刷新锁。没抢到返回 false，调用方等待后重读令牌。
      */
     public boolean tryLock() {
-        Boolean ok = redisTemplate.opsForValue().setIfAbsent(LOCK, "1", Duration.ofSeconds(30));
+        String clientId = clientId();
+        if (clientId.isEmpty()) {
+            return false;
+        }
+        Boolean ok = redisTemplate.opsForValue().setIfAbsent(lockKey(clientId), "1", Duration.ofSeconds(30));
         return Boolean.TRUE.equals(ok);
     }
 
     /**
-     * 释放刷新锁。
+     * 释放当前应用的刷新锁。
      */
     public void unlock() {
-        redisUtil.del(LOCK);
+        String clientId = clientId();
+        if (!clientId.isEmpty()) {
+            redisUtil.del(lockKey(clientId));
+        }
+    }
+
+    private String clientId() {
+        String clientId = properties.getClientId();
+        return clientId == null ? "" : clientId.trim();
+    }
+
+    private static String oauthKey(String clientId) {
+        return OAUTH_PREFIX + clientId;
+    }
+
+    private static String lockKey(String clientId) {
+        return LOCK_PREFIX + clientId;
     }
 }

@@ -15,7 +15,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * 访问 Xero 的换票、连接和会计接口。会计基址与身份接口分开。不记录令牌和密钥。
+ * 访问 Xero 的换票、连接、会计和澳洲工资接口。三条基址分开。不记录令牌和密钥。
  */
 @Component
 public class XeroRemote {
@@ -23,6 +23,7 @@ public class XeroRemote {
     static final String TOKEN_URL = "https://identity.xero.com/connect/token";
     static final String CONNECTIONS_URL = "https://api.xero.com/connections";
     static final String ACCOUNTING = "https://api.xero.com/api.xro/2.0";
+    static final String PAYROLL = "https://api.xero.com/payroll.xro/1.0";
 
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient = HttpClient.newBuilder()
@@ -66,6 +67,26 @@ public class XeroRemote {
     public XeroHttpResult accounting(String method, String pathAndQuery, String accessToken, String tenantId,
             String json) {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(ACCOUNTING + pathAndQuery))
+                .timeout(Duration.ofSeconds(40))
+                .header("Authorization", "Bearer " + accessToken)
+                .header("Accept", "application/json")
+                .header("Xero-tenant-id", tenantId)
+                .header("User-Agent", "demo-xero");
+        if (json == null) {
+            builder.method(method, HttpRequest.BodyPublishers.noBody());
+        } else {
+            builder.header("Content-Type", "application/json");
+            builder.method(method, HttpRequest.BodyPublishers.ofString(json));
+        }
+        return send(builder.build());
+    }
+
+    /**
+     * 调用澳洲工资接口。请求头与会计接口相同，基址不同。
+     */
+    public XeroHttpResult payroll(String method, String pathAndQuery, String accessToken, String tenantId,
+            String json) {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(PAYROLL + pathAndQuery))
                 .timeout(Duration.ofSeconds(40))
                 .header("Authorization", "Bearer " + accessToken)
                 .header("Accept", "application/json")

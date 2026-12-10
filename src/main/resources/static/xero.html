@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/xero.css?v=9">
+  <link rel="stylesheet" href="css/xero.css?v=19">
 </head>
 
 <body>
@@ -19,22 +19,56 @@
       <h1>对账台</h1>
     </div>
     <div class="top__tools">
-      <div class="tenant-pick">
+      <button type="button" id="back-app" class="ghost" hidden>返回APP</button>
+      <div class="tenant-pick" id="tenant-pick" hidden>
         <label for="tenant">当前组织</label>
         <select id="tenant"></select>
         <span id="tenant-id" class="tenant-id" aria-live="polite"></span>
       </div>
     </div>
   </header>
-  <div class="layout">
+  <section id="app-gate" class="app-gate" aria-label="APP授权">
+    <p class="app-gate__kicker">CONNECT</p>
+    <h2>APP授权</h2>
+    <p class="app-gate__lead">点一个应用，再决定新建授权，或进入已经连上的组织。</p>
+    <p id="gate-banner" class="banner" hidden></p>
+    <div id="app-list" class="app-list">
+      <button type="button" class="app-card" id="open-xero">
+        <span class="app-icon" aria-hidden="true">慧</span>
+        <span class="app-card__name">Xero</span>
+        <span class="app-card__hint">组织、发票、工资</span>
+      </button>
+      <button type="button" class="app-card" id="open-myob">
+        <span class="app-icon app-icon--wait" aria-hidden="true">M</span>
+        <span class="app-card__name">MYOB</span>
+        <span class="app-card__hint">尚未接入</span>
+      </button>
+    </div>
+    <div id="myob-hold" class="app-hold" hidden>
+      <p>MYOB 尚未接入。</p>
+      <button type="button" id="myob-back" class="ghost">返回APP</button>
+    </div>
+  </section>
+  <div class="layout" id="workspace" hidden>
     <nav class="side" aria-label="单据">
-      <button type="button" data-tab="organisation" class="active">组织授权</button>
-      <button type="button" data-tab="contacts">联系人</button>
-      <button type="button" data-tab="accounts">科目</button>
-      <button type="button" data-tab="invoices">发票与账单</button>
-      <button type="button" data-tab="payments">收付款</button>
-      <button type="button" data-tab="bankTransactions">银行收支</button>
-      <button type="button" data-tab="bankTransfers">转账</button>
+      <button type="button" data-tab="organisation">组织</button>
+      <button type="button" class="side-group is-open" data-group="bookkeeping" aria-expanded="true">Bookkeeping</button>
+      <div class="side-children" data-children="bookkeeping">
+        <button type="button" data-tab="contacts">联系人</button>
+        <button type="button" data-tab="accounts">科目</button>
+        <button type="button" data-tab="invoices">发票与账单</button>
+        <button type="button" data-tab="payments">收付款</button>
+        <button type="button" data-tab="bankTransactions">银行收支</button>
+        <button type="button" data-tab="bankTransfers">转账</button>
+      </div>
+      <button type="button" class="side-group" data-group="payroll" aria-expanded="false">Payroll</button>
+      <div class="side-children" data-children="payroll" hidden>
+        <button type="button" data-tab="employees">员工</button>
+        <button type="button" data-tab="payrollSettings">工资设置</button>
+        <button type="button" data-tab="timesheets">工时</button>
+        <button type="button" data-tab="payRuns">工资单</button>
+        <button type="button" data-tab="payslips">工资条</button>
+      </div>
     </nav>
     <main class="main">
       <div id="tabbar" class="tabbar" role="tablist" aria-label="已打开页面"></div>
@@ -43,6 +77,15 @@
       <p id="tab-empty" class="tab-empty" hidden>从左侧打开页面。已打开的标签会留在上面，切回去不会重新请求。</p>
     </main>
   </div>
+  <dialog id="app-choice" aria-labelledby="choice-title">
+    <p class="dialog__kicker" id="choice-kicker">APP</p>
+    <h2 id="choice-title">进入 Xero</h2>
+    <p id="choice-copy" class="choice-copy">已经授权过的组织可以直接进入。要更换或补充授权时再新建。</p>
+    <div class="choice-actions">
+      <button type="button" class="ghost" id="choice-new">新建授权</button>
+      <button type="button" class="primary" id="choice-enter">直接进入</button>
+    </div>
+  </dialog>
   <dialog id="result-dialog" aria-labelledby="result-title">
     <p id="result-kicker" class="dialog__kicker"></p>
     <h2 id="result-title"></h2>
@@ -51,7 +94,8 @@
       <button class="primary" value="close">关闭</button>
     </form>
   </dialog>
-  <script src="js/xero.js?v=10"></script>
+  <script src="js/xero.js?v=19"></script>
+  <script src="js/xero-payroll.js?v=5"></script>
 </body>
 
 </html>

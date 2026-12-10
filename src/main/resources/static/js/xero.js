@@ -1,13 +1,18 @@
 const PAGE_SIZE = 10;
 
 const TAB_LABEL = {
-  organisation: "组织授权",
+  organisation: "组织",
   contacts: "联系人",
   accounts: "科目",
   invoices: "发票与账单",
   payments: "收付款",
   bankTransactions: "银行收支",
-  bankTransfers: "转账"
+  bankTransfers: "转账",
+  employees: "员工",
+  payrollSettings: "工资设置",
+  timesheets: "工时",
+  payRuns: "工资单",
+  payslips: "工资条"
 };
 
 const state = {
@@ -20,7 +25,8 @@ const state = {
   contacts: [],
   invoices: [],
   openRow: null,
-  pendingInvoice: null
+  pendingInvoice: null,
+  authorized: false
 };
 
 /** 已打开页签的顺序。关掉后再从侧栏打开，会排到末尾。 */
@@ -56,7 +62,7 @@ const STATUS_LABEL = {
   DELETED: "已删除"
 };
 
-document.querySelectorAll(".side button").forEach((button) => {
+document.querySelectorAll(".side button[data-tab]").forEach((button) => {
   button.addEventListener("click", () => {
     openTab(button.dataset.tab);
   });
@@ -70,6 +76,7 @@ tenantSelect.addEventListener("change", () => {
   state.taxRates = [];
   state.contacts = [];
   state.invoices = [];
+  state.payrollLookups = null;
   sessions.forEach((session) => {
     session.loaded = false;
     session.loading = false;
@@ -90,23 +97,137 @@ tenantSelect.addEventListener("change", () => {
   }
 });
 
-if (new URLSearchParams(location.search).get("authError") === "1") {
-  showBanner("授权没有完成。请打开侧栏「组织授权」再试一次。");
+const pageParams = new URLSearchParams(location.search);
+const gate = document.getElementById("app-gate");
+const workspace = document.getElementById("workspace");
+const appList = document.getElementById("app-list");
+const myobHold = document.getElementById("myob-hold");
+const gateBanner = document.getElementById("gate-banner");
+const backApp = document.getElementById("back-app");
+const tenantPick = document.getElementById("tenant-pick");
+
+const choiceDialog = document.getElementById("app-choice");
+let xeroAuthorizeUrl = "/xero/authorize";
+let choiceApp = "";
+
+/**
+ * 预先拿好 https 授权地址。只有用户选择新建授权时才打开它。
+ */
+async function armXeroLink() {
+  const response = await fetch("/xero/api/authorize-url");
+  if (!response.ok) {
+    return;
+  }
+  const data = await response.json().catch(() => ({}));
+  if (typeof data.url === "string" && data.url.startsWith("https://login.xero.com/")) {
+    xeroAuthorizeUrl = data.url;
+  }
 }
 
-boot();
+armXeroLink();
 
+/**
+ * 点应用图标后先选择新建授权或直接进入。
+ */
+function openChoice(app) {
+  choiceApp = app;
+  const xero = app === "xero";
+  document.getElementById("choice-title").textContent = xero ? "进入 Xero" : "进入 MYOB";
+  document.getElementById("choice-copy").textContent = xero
+    ? "已经授权过的组织可以直接进入。要更换或补充授权时再新建。"
+    : "这个应用还没有自己的标签页。两条都会停在尚未接入。";
+  if (!choiceDialog.open) {
+    choiceDialog.showModal();
+  }
+}
+
+document.getElementById("open-xero").addEventListener("click", () => openChoice("xero"));
+document.getElementById("open-myob").addEventListener("click", () => openChoice("myob"));
+
+document.getElementById("choice-new").addEventListener("click", async () => {
+  if (choiceApp !== "xero") {
+    choiceDialog.close();
+    appList.hidden = true;
+    myobHold.hidden = false;
+    return;
+  }
+  await armXeroLink();
+  window.location.assign(xeroAuthorizeUrl);
+});
+
+document.getElementById("choice-enter").addEventListener("click", () => {
+  if (choiceApp === "xero") {
+    window.location.href = "/xero.html?app=xero";
+    return;
+  }
+  choiceDialog.close();
+  appList.hidden = true;
+  myobHold.hidden = false;
+});
+
+choiceDialog.addEventListener("click", (event) => {
+  if (event.target === choiceDialog) {
+    choiceDialog.close();
+  }
+});
+
+document.getElementById("myob-back").addEventListener("click", () => {
+  myobHold.hidden = true;
+  appList.hidden = false;
+});
+
+backApp.addEventListener("click", () => {
+  window.location.href = "/xero.html";
+});
+
+/**
+ * 无应用参数时只留图标。授权失败也停在这里，不打开 Xero 单据。
+ */
+function showAppGate() {
+  gate.hidden = false;
+  workspace.hidden = true;
+  backApp.hidden = true;
+  tenantPick.hidden = true;
+  if (pageParams.get("authError") === "1") {
+    gateBanner.hidden = false;
+    gateBanner.textContent = "授权没有完成。请再次点击 Xero，选择新建授权。";
+  }
+}
+
+/**
+ * 只有地址明确进入 Xero 时才打开工作台。点图标本身会先去授权。
+ */
+function enterXero() {
+  gate.hidden = true;
+  workspace.hidden = false;
+  backApp.hidden = false;
+  boot();
+}
+
+if (pageParams.get("app") === "xero") {
+  enterXero();
+} else {
+  showAppGate();
+}
+
+/**
+ * 进入 Xero 工作台后再看授权和租户。点图标之前不查这些。
+ */
 async function boot() {
   const status = await api("/xero/api/auth-status");
-  if (!status.authorized) {
-    showBanner("还没有授权。打开侧栏「组织授权」，点击授权入口前往 Xero。");
+  state.authorized = !!status.authorized;
+  if (!state.authorized) {
+    tenantPick.hidden = true;
+    openTab("organisation");
+    return;
   }
   const data = await api("/xero/api/tenants");
   const tenants = data.tenants || [];
   tenantSelect.innerHTML = tenants.map((item) =>
     `<option value="${esc(item.tenantId)}">${esc(item.tenantName || item.tenantId)}</option>`).join("");
   if (!tenants.length) {
-    showBanner("还没有组织。授权完成后再进入这一页。");
+    state.tenantId = "";
+    tenantPick.hidden = true;
     openTab("organisation");
     return;
   }
@@ -116,6 +237,7 @@ async function boot() {
   tenantSelect.value = state.tenantId;
   sessionStorage.setItem("xero-tenant", state.tenantId);
   syncTenantIdLabel();
+  tenantPick.hidden = false;
   openTab("organisation");
 }
 
@@ -170,15 +292,14 @@ function openTab(id, options) {
 }
 
 /**
- * 建一个独立页签。刷新按钮留在内容外面，重新渲染列表时不会被清掉。
+ * 建一个独立页签。刷新放在顶栏，不占页面正文。
  */
 function mountPane(id) {
   const pane = document.createElement("section");
   pane.className = "tab-pane";
   pane.dataset.pane = id;
   pane.hidden = true;
-  pane.innerHTML = `<div class="pane-bar"><button type="button" class="pane-refresh">刷新</button></div><div class="pane-body"></div>`;
-  pane.querySelector(".pane-refresh").addEventListener("click", () => refreshTab(id));
+  pane.innerHTML = `<div class="pane-body"></div>`;
   view.appendChild(pane);
   tabPanes.set(id, { el: pane, body: pane.querySelector(".pane-body"), gen: 0 });
   openOrder.push(id);
@@ -190,9 +311,12 @@ function mountPane(id) {
 function activateTab(id) {
   state.tab = id;
   syncActiveSession();
-  document.querySelectorAll(".side button").forEach((item) => {
+  document.querySelectorAll(".side button[data-tab]").forEach((item) => {
     item.classList.toggle("active", item.dataset.tab === id);
   });
+  if (typeof syncSideGroup === "function") {
+    syncSideGroup(id);
+  }
   tabPanes.forEach((rec, key) => {
     rec.el.hidden = key !== id;
   });
@@ -228,7 +352,7 @@ function closeTab(id) {
   const next = openOrder[index] || openOrder[index - 1] || "";
   if (!next) {
     state.tab = "";
-    document.querySelectorAll(".side button").forEach((item) => item.classList.remove("active"));
+    document.querySelectorAll(".side button[data-tab]").forEach((item) => item.classList.remove("active"));
     document.getElementById("view").hidden = true;
     document.getElementById("tab-empty").hidden = false;
     renderTabbar();
@@ -249,21 +373,24 @@ function refreshTab(id) {
   if (id === "accounts") {
     state.accounts = [];
   }
+  state.payrollLookups = null;
   if (state.tab !== id) {
     activateTab(id);
   }
-  const button = tabPanes.get(id).el.querySelector(".pane-refresh");
-  button.disabled = true;
-  button.textContent = "刷新中";
-  loadPane(id).finally(() => {
-    const rec = tabPanes.get(id);
-    if (!rec) {
-      return;
-    }
-    const current = rec.el.querySelector(".pane-refresh");
-    current.disabled = false;
-    current.textContent = "刷新";
-  });
+  markRefresh(true);
+  loadPane(id).finally(() => markRefresh(false));
+}
+
+/**
+ * 顶栏刷新图标转圈，表示这一页正在重新请求。
+ */
+function markRefresh(spinning) {
+  const button = document.querySelector("#tabbar .tab-refresh");
+  if (!button) {
+    return;
+  }
+  button.disabled = spinning;
+  button.classList.toggle("is-spinning", spinning);
 }
 
 /**
@@ -271,20 +398,29 @@ function refreshTab(id) {
  */
 function renderTabbar() {
   const bar = document.getElementById("tabbar");
-  bar.innerHTML = openOrder.map((id) => {
+  const tabs = openOrder.map((id) => {
     const active = id === state.tab;
     const label = TAB_LABEL[id] || id;
+    const refresh = active
+      ? `<button type="button" class="tab-refresh" data-refresh="${id}" aria-label="刷新${esc(label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.2-5.5"></path><path d="M20 4.5V8h-3.5"></path></svg></button>`
+      : "";
     return `<div class="doc-tab${active ? " is-active" : ""}" role="tab" aria-selected="${active}">
       <button type="button" class="doc-tab__label" data-open="${id}">${esc(label)}</button>
+      ${refresh}
       <button type="button" class="doc-tab__close" data-close="${id}" aria-label="关闭${esc(label)}">×</button>
     </div>`;
   }).join("");
+  bar.innerHTML = tabs;
   bar.querySelectorAll("[data-open]").forEach((button) => {
     button.addEventListener("click", () => openTab(button.dataset.open));
   });
   bar.querySelectorAll("[data-close]").forEach((button) => {
     button.addEventListener("click", () => closeTab(button.dataset.close));
   });
+  const refreshButton = bar.querySelector("[data-refresh]");
+  if (refreshButton) {
+    refreshButton.addEventListener("click", () => refreshTab(refreshButton.dataset.refresh));
+  }
 }
 
 function redrawFlow(id) {
@@ -317,13 +453,11 @@ async function loadPane(tab) {
   session.loading = true;
   session.loaded = false;
   try {
-    if (!state.tenantId) {
+    if (!state.authorized || !state.tenantId) {
       if (rec.gen !== gen) {
         return;
       }
-      rec.body.innerHTML = tab === "organisation"
-        ? `<div class="org-page">${authEntryHtml()}</div>`
-        : `<p class="tab-empty">还没有组织。先完成授权。</p>`;
+      rec.body.innerHTML = `<p class="tab-empty">${state.authorized ? "还没有组织，无法查看。" : "未授权，无法查看。"}</p>`;
       session.loaded = true;
       return;
     }
@@ -334,12 +468,19 @@ async function loadPane(tab) {
       }
       const org = first(data, "Organisations");
       const info = org ? orgTable(org) : `<pre class="detail">${esc(JSON.stringify(data, null, 2))}</pre>`;
-      rec.body.innerHTML = `<div class="org-page">${authEntryHtml()}<div class="org-block">${info}</div>${flowHtml()}</div>`;
+      rec.body.innerHTML = `<div class="org-page"><div class="org-block">${info}</div>${flowHtml()}</div>`;
       bindFlow(rec.body);
       session.loaded = true;
       return;
     }
     const spec = tabSpec(tab);
+    if (spec.payroll) {
+      await loadPayrollPane(tab, rec, session, gen);
+      if (rec.gen === gen) {
+        session.loaded = true;
+      }
+      return;
+    }
     const idFilter = (session.filters.id || "").trim();
     let rows;
     if (idFilter && spec.detail) {
@@ -475,6 +616,9 @@ function tabSpec(tab) {
       after: bindBankForm
     };
   }
+  if (tab === "employees" || tab === "payrollSettings" || tab === "timesheets" || tab === "payRuns" || tab === "payslips") {
+    return payrollTabSpec(tab);
+  }
   return {
     list: "/xero/api/bank-transfers",
     array: "BankTransfers",
@@ -496,6 +640,7 @@ function orgTable(org) {
     ["名称", org.Name],
     ["法定名称", org.LegalName],
     ["状态", org.OrganisationStatus],
+    ["订阅类型", org.Class],
     ["本位币", org.BaseCurrency],
     ["国家", org.CountryCode],
     ["短码", org.ShortCode],
@@ -506,10 +651,6 @@ function orgTable(org) {
 }
 
 let flowWatcher = null;
-
-function authEntryHtml() {
-  return `<a class="auth-entry" href="/xero/authorize" target="_blank" rel="noopener"><span class="app-icon" aria-hidden="true">慧</span><span>前往 Xero 授权</span></a>`;
-}
 
 function flowNode(id, open, name, go, icon) {
   const body = `<span class="mark" aria-hidden="true">${icon}</span><span class="copy"><span class="name">${esc(name)}</span><span class="go">${esc(go)}</span></span>`;
@@ -920,8 +1061,9 @@ function fieldRow(pairs) {
 }
 
 function contactForm() {
-  return `<form id="write" class="panel">
-    <div class="panel__title">联系人 · PUT 新建 / POST 更新</div>
+  return `<form id="write" class="panel edit-fold">
+    <details>
+    <summary class="panel__title">联系人 · PUT 新建 / POST 更新</summary>
     <table class="form-grid"><tbody>${fieldRow([
       ["名称", `<input name="name" required>`],
       ["邮箱", `<input name="emailAddress">`],
@@ -933,12 +1075,14 @@ function contactForm() {
       <button class="primary" type="submit" data-mode="create">新建</button>
       <button class="ghost" type="submit" data-mode="update">更新</button>
     </div>
+    </details>
   </form>`;
 }
 
 function invoiceForm() {
-  return `<form id="write" class="panel">
-    <div class="panel__title">发票与账单 · PUT 新建 / POST 更新</div>
+  return `<form id="write" class="panel edit-fold">
+    <details>
+    <summary class="panel__title">发票与账单 · PUT 新建 / POST 更新</summary>
     <table class="form-grid"><tbody>${fieldRow([
       ["类型", `<select name="type"><option value="ACCPAY">采购账单</option><option value="ACCREC">销售发票</option></select>`],
       ["联系人", `<select name="contactId" id="contactId"></select>`],
@@ -957,12 +1101,14 @@ function invoiceForm() {
       <button class="primary" type="submit" data-mode="create">新建</button>
       <button class="ghost" type="submit" data-mode="update">更新</button>
     </div>
+    </details>
   </form>`;
 }
 
 function paymentForm() {
-  return `<form id="write" class="panel">
-    <div class="panel__title">收付款 · POST / PUT 新建</div>
+  return `<form id="write" class="panel edit-fold">
+    <details>
+    <summary class="panel__title">收付款 · POST / PUT 新建</summary>
     <table class="form-grid"><tbody>${fieldRow([
       ["发票", `<select name="invoiceId" id="invoiceId"></select>`],
       ["银行账户", `<select name="accountId" id="bankAccountId"></select>`],
@@ -975,12 +1121,14 @@ function paymentForm() {
       <button class="primary" type="submit" data-mode="post">POST 新建</button>
       <button class="ghost" type="submit" data-mode="put">PUT 新建</button>
     </div>
+    </details>
   </form>`;
 }
 
 function bankForm() {
-  return `<form id="write" class="panel">
-    <div class="panel__title">银行收支 · POST 新建</div>
+  return `<form id="write" class="panel edit-fold">
+    <details>
+    <summary class="panel__title">银行收支 · POST 新建</summary>
     <table class="form-grid"><tbody>${fieldRow([
       ["类型", `<select name="type"><option value="SPEND">付款</option><option value="RECEIVE">收款</option></select>`],
       ["联系人", `<select name="contactId" id="contactId"></select>`],
@@ -995,12 +1143,14 @@ function bankForm() {
       ["税码", `<select name="taxType" id="taxType"></select>`]
     ])}</tbody></table>
     <div class="actions"><button class="primary" type="submit">新建</button></div>
+    </details>
   </form>`;
 }
 
 function transferForm() {
-  return `<form id="write" class="panel">
-    <div class="panel__title">转账 · PUT 新建</div>
+  return `<form id="write" class="panel edit-fold">
+    <details>
+    <summary class="panel__title">转账 · PUT 新建</summary>
     <table class="form-grid"><tbody>${fieldRow([
       ["转出账户", `<select name="fromBankAccountId" id="fromBank"></select>`],
       ["转入账户", `<select name="toBankAccountId" id="toBank"></select>`],
@@ -1008,6 +1158,7 @@ function transferForm() {
       ["日期", `<input name="date" type="date" required>`]
     ])}</tbody></table>
     <div class="actions"><button class="primary" type="submit">新建</button></div>
+    </details>
   </form>`;
 }
 
@@ -1073,6 +1224,10 @@ async function bindPaymentForm(root, tab) {
     const select = root.querySelector("#invoiceId");
     if (select) {
       select.value = pending.InvoiceID;
+    }
+    const details = root.querySelector("#write > details");
+    if (details) {
+      details.open = true;
     }
   }
   fillSelect(root, "bankAccountId", state.accounts.filter((item) => item.Type === "BANK").map((item) => [item.AccountID, item.Name]));
@@ -1330,3 +1485,16 @@ function esc(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 }
+
+window.xeroPage = {
+  state,
+  sessionOf,
+  syncActiveSession,
+  loadPane,
+  openTab,
+  esc,
+  showBanner,
+  showResult,
+  fillSelect,
+  tabPanes
+};
